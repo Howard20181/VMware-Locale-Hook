@@ -96,6 +96,25 @@ vmlh-run.exe -- <vmware 参数>      # 透传 VMware 参数，例如虚拟机配
 
 命令行参数优先于配置文件。
 
+## 免注入直接部署版（可选）
+
+如果不想注入 Hook，只想沿用 VMware 原生的 `messages\<locale>\vmware.vmsg` + `pref.locale`
+机制，可以构建免注入部署包：
+
+```powershell
+./scripts/build-direct.ps1 -Locale zh_CN
+# 输出 dist/VMLH-Direct-zh_CN-v<语言包版本>.zip
+```
+
+解压后双击 `install.cmd`，脚本会校验 SHA-256 与 VMware 版本（26H2 / Windows x64），备份原有
+`messages\zh_CN` 与 `preferences.ini`，把 `vmware.vmsg` 释放到
+`<VMware 安装目录>\messages\zh_CN`，并写入 `pref.locale = "zh_CN"`。之后直接使用原版
+VMware 快捷方式即可，不需要 `vmlh-run.exe`。`uninstall.cmd` 负责还原。
+
+免注入模式只覆盖 `vmware.vmsg` 消息目录（6939 条，覆盖 26H2 全部 6868 条非空英文 key），
+**没有 Hook 的运行时文本桥、字体替换与布局修复**，184 条 `ui` 资源及旧式 DLL 对话框可能仍为
+英文。详细说明见 [direct/README.md](direct/README.md)。
+
 ## 从源码构建
 
 需要 Windows 10/11 x64 与 Rust stable，以及以下任一 C/C++ 工具链：
@@ -212,6 +231,7 @@ crates/
   vmlh-hook          注入到 VMware 进程的 Hook DLL
   vmlh-hook-harness  Hook 重定向测试宿主（不启动 VMware）
 packs/               zh_CN / zh_TW 语言包
+direct/              免注入直接部署包的安装/还原脚本与说明
 scripts/             构建、安装、冒烟测试、资源本地化与翻译辅助脚本
 installer/           独立 Inno Setup 安装程序（不在 Cargo workspace 中）
 docs/                架构、兼容性、Hook 点位、安装程序与翻译文档
